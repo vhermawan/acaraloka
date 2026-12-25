@@ -62,7 +62,7 @@ const envSchema = z.object({
   RESEND_API_KEY: z.string().min(1).optional(),
   EMAIL_FROM: z.string().min(3).optional(),
   EMAIL_REPLY_TO: z.string().email().optional(),
-  EMAIL_DAILY_BUDGET: z.coerce.number().int().min(1).max(100).default(95),
+  EMAIL_DAILY_BUDGET: z.coerce.number().int().min(1).max(50_000).default(95),
 
   AI_ENABLED: z
     .enum(["true", "false"])

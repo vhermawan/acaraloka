@@ -35,7 +35,7 @@ export async function enqueueEmails(db: DbClient, items: OutboxItem[], enabled =
 }
 
 const DRAIN_LOCK_KEY = 4_870_215;
-const PAUSE_BETWEEN_SENDS_MS = 600;
+const PAUSE_BETWEEN_SENDS_MS = 200;
 const MAX_ERROR_LENGTH = 500;
 
 type ClaimedRow = {
