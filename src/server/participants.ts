@@ -43,3 +43,25 @@ export async function listParticipants(eventId: string, query: string, page: num
     summary: { confirmed, attended, cancelled },
   };
 }
+
+export async function listParticipantsForExport(eventId: string) {
+  const [fields, rows] = await Promise.all([
+    prisma.formField.findMany({ where: { eventId }, orderBy: { order: "asc" }, select: { id: true, label: true } }),
+    prisma.registration.findMany({
+      where: { eventId },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      select: {
+        name: true,
+        email: true,
+        phone: true,
+        status: true,
+        createdAt: true,
+        checkedInAt: true,
+        answers: true,
+        ticketType: { select: { name: true } },
+        certificate: { select: { number: true, revokedAt: true } },
+      },
+    }),
+  ]);
+  return { fields, rows };
+}
