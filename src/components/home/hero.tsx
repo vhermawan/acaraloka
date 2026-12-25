@@ -7,6 +7,7 @@ import { CREATE_EVENT_HREF } from "@/components/layout/create-event-href";
 import { certificateSerif } from "@/components/home/certificate-font";
 import { cn } from "@/lib/utils";
 import { APP_NAME } from "@/lib/brand";
+import { EVENT_PLANS } from "@/lib/event-plan";
 
 const floatingCard =
   "absolute flex flex-col gap-3 rounded-xl bg-card p-4 shadow-[0_8px_24px_-6px_rgb(0_0_0/0.08)] ring-1 ring-border origin-top-left";
@@ -150,7 +151,7 @@ function Hero() {
             Lihat cara kerjanya
           </Button>
         </div>
-        <p className="text-xs/4.5 text-neutral-600 sm:text-[13px]">Gratis untuk acara tanpa tiket berbayar. Masuk pakai akun Google.</p>
+        <p className="text-xs/4.5 text-neutral-600 sm:text-[13px]">Gratis sampai {EVENT_PLANS.FREE.maxParticipants} peserta per acara. Masuk pakai akun Google.</p>
       </Container>
 
       <MobileHeroVisual />

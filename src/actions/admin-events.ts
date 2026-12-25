@@ -3,9 +3,10 @@
 import { revalidatePath } from "next/cache";
 
 import { ACTION_ERROR_MESSAGE, ACTION_FAILED, runAction } from "@/actions/_lib/handle-action-error";
+import { isEventPlan } from "@/lib/event-plan";
 import { disableReasonSchema } from "@/lib/validation/event-disable";
 import { requireAdmin } from "@/server/authz";
-import { disableEvent, enableEvent } from "@/server/admin-events";
+import { disableEvent, enableEvent, setEventPlan } from "@/server/admin-events";
 
 export type DisableEventState = {
   error?: string;
@@ -51,6 +52,21 @@ export async function enableEventAction(eventId: string): Promise<{ error?: stri
     const result = await enableEvent({ eventId, actorId: admin.id });
     if (!result.ok) {
       return { error: result.reason === "NOT_FOUND" ? "Acara tidak ditemukan." : "Acara ini tidak sedang dinonaktifkan." };
+    }
+
+    revalidateEvent(eventId, result.slug);
+    return {};
+  });
+}
+
+export async function setEventPlanAction(eventId: string, plan: string): Promise<{ error?: string }> {
+  return runAction("action.setEventPlanAction", ACTION_FAILED, async () => {
+    const admin = await requireAdmin();
+    if (!isEventPlan(plan)) return { error: "Paket tidak dikenal." };
+
+    const result = await setEventPlan({ eventId, actorId: admin.id, plan });
+    if (!result.ok) {
+      return { error: result.reason === "NOT_FOUND" ? "Acara tidak ditemukan." : "Paket acara ini tidak berubah. Muat ulang halaman." };
     }
 
     revalidateEvent(eventId, result.slug);

@@ -15,6 +15,7 @@ vi.mock("@/server/authz", () => ({ requireAdmin: mocks.requireAdmin }));
 vi.mock("@/server/admin-events", () => ({
   disableEvent: mocks.disableEvent,
   enableEvent: mocks.enableEvent,
+  setEventPlan: vi.fn(),
   listAdminEvents: mocks.listAdminEvents,
 }));
 

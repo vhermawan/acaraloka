@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   requireAdmin: vi.fn(),
   disableEvent: vi.fn(),
   enableEvent: vi.fn(),
+  setEventPlan: vi.fn(),
   revalidatePath: vi.fn(),
 }));
 
@@ -12,10 +13,10 @@ vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock("next/navigation", async () => (await import("../mocks/next-navigation")).nextNavigationMock);
 vi.mock("@/server/error-log", () => ({ recordError: mocks.recordError }));
 vi.mock("@/server/authz", () => ({ requireAdmin: mocks.requireAdmin }));
-vi.mock("@/server/admin-events", () => ({ disableEvent: mocks.disableEvent, enableEvent: mocks.enableEvent }));
+vi.mock("@/server/admin-events", () => ({ disableEvent: mocks.disableEvent, enableEvent: mocks.enableEvent, setEventPlan: mocks.setEventPlan }));
 
 const { ACTION_ERROR_MESSAGE } = await import("@/actions/_lib/handle-action-error");
-const { disableEventAction, enableEventAction } = await import("@/actions/admin-events");
+const { disableEventAction, enableEventAction, setEventPlanAction } = await import("@/actions/admin-events");
 
 function form(reason: string) {
   const data = new FormData();
@@ -107,5 +108,27 @@ describe("enableEventAction", () => {
     mocks.enableEvent.mockRejectedValue(failure);
     expect(await enableEventAction("e1")).toEqual({ error: ACTION_ERROR_MESSAGE });
     expect(mocks.recordError).toHaveBeenCalledWith({ source: "action.enableEventAction", error: failure });
+  });
+});
+
+describe("setEventPlanAction", () => {
+  it("blocks non-admins", async () => {
+    mocks.requireAdmin.mockRejectedValue(new Error("NOT_FOUND"));
+    await expect(setEventPlanAction("e1", "STANDARD")).rejects.toThrow("NOT_FOUND");
+    expect(mocks.setEventPlan).not.toHaveBeenCalled();
+  });
+
+  it("activates a plan with the session admin as actor", async () => {
+    mocks.requireAdmin.mockResolvedValue({ id: "admin1", role: "ADMIN" });
+    mocks.setEventPlan.mockResolvedValue({ ok: true, slug: "s" });
+    expect(await setEventPlanAction("e1", "STANDARD")).toEqual({});
+    expect(mocks.setEventPlan).toHaveBeenCalledWith({ eventId: "e1", actorId: "admin1", plan: "STANDARD" });
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/e/s");
+  });
+
+  it.each(["GOLD", "toString", ""])("rejects unknown plan %j", async (plan) => {
+    mocks.requireAdmin.mockResolvedValue({ id: "admin1", role: "ADMIN" });
+    expect(await setEventPlanAction("e1", plan)).toEqual({ error: "Paket tidak dikenal." });
+    expect(mocks.setEventPlan).not.toHaveBeenCalled();
   });
 });

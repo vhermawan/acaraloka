@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
+import type { EventPlanKey } from "@/lib/event-plan";
 import { ADMIN_EVENTS_PAGE_SIZE, statusBeforeDisable } from "@/lib/event-disable";
 import { prisma } from "@/server/db";
 
@@ -38,6 +39,7 @@ export async function listAdminEvents(
         slug: true,
         title: true,
         status: true,
+        plan: true,
         startAt: true,
         timezone: true,
         disabledReason: true,
@@ -116,5 +118,34 @@ export async function enableEvent(
       },
     });
     return { ok: true, slug: event.slug, status: restored } as const;
+  });
+}
+
+export type SetEventPlanResult = { ok: true; slug: string } | { ok: false; reason: "NOT_FOUND" | "UNCHANGED" };
+
+export async function setEventPlan(
+  input: { eventId: string; actorId: string; plan: EventPlanKey },
+  db: PrismaClient = prisma,
+): Promise<SetEventPlanResult> {
+  return db.$transaction(async (tx) => {
+    const event = await tx.event.findUnique({ where: { id: input.eventId }, select: { plan: true, slug: true } });
+    if (!event) return { ok: false, reason: "NOT_FOUND" } as const;
+
+    const updated = await tx.event.updateMany({
+      where: { id: input.eventId, plan: { equals: event.plan, not: input.plan } },
+      data: { plan: input.plan },
+    });
+    if (updated.count === 0) return { ok: false, reason: "UNCHANGED" } as const;
+
+    await tx.auditLog.create({
+      data: {
+        actorId: input.actorId,
+        action: "event.plan_changed",
+        entityType: "Event",
+        entityId: input.eventId,
+        meta: { from: event.plan, to: input.plan },
+      },
+    });
+    return { ok: true, slug: event.slug } as const;
   });
 }

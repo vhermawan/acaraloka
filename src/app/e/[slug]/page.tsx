@@ -8,6 +8,7 @@ import { Container } from "@/components/layout/container";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { env } from "@/lib/env";
+import { planSeatsLeft, totalReserved } from "@/lib/event-plan";
 import { formatRupiah } from "@/lib/format";
 import { isTicketAvailable } from "@/lib/paid-tickets";
 import { descriptionExcerpt } from "@/lib/rich-text";
@@ -45,7 +46,9 @@ export default async function PublicEventPage({ params }: PageProps<"/e/[slug]">
   const cancelled = event.status === "CANCELLED";
   const ended = event.endAt <= new Date();
   const availableTickets = event.ticketTypes.filter(isTicketAvailable);
-  const remaining = availableTickets.reduce((sum, ticket) => sum + Math.max(ticket.quota - ticket.reservedCount, 0), 0);
+  const planLeft = planSeatsLeft(event.plan, totalReserved(event.ticketTypes));
+  const ticketsLeft = availableTickets.reduce((sum, ticket) => sum + Math.max(ticket.quota - ticket.reservedCount, 0), 0);
+  const remaining = Math.min(ticketsLeft, planLeft);
   const registrationOpen = !cancelled && !ended && remaining > 0;
   const posterUrl = event.posterPath ? publicObjectUrl(POSTER_BUCKET, event.posterPath) : null;
 
@@ -100,7 +103,7 @@ export default async function PublicEventPage({ params }: PageProps<"/e/[slug]">
           <h2 className="font-medium">Tiket</h2>
           <ul className="flex flex-col gap-3">
             {event.ticketTypes.map((ticket) => {
-              const left = Math.max(ticket.quota - ticket.reservedCount, 0);
+              const left = Math.min(Math.max(ticket.quota - ticket.reservedCount, 0), planLeft);
               return (
                 <li key={ticket.id} className="flex items-center justify-between gap-3 text-sm">
                   <div className="flex flex-col">
