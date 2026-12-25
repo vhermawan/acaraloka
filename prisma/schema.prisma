@@ -14,6 +14,12 @@ enum EventStatus {
   DISABLED
 }
 
+enum EventPlan {
+  FREE
+  STANDARD
+  LARGE
+}
+
 enum EventLocationType {
   OFFLINE
   ONLINE
@@ -109,6 +115,7 @@ model Event {
   onlineUrl           String?           @map("online_url")
   posterPath          String?           @map("poster_path")
   status              EventStatus       @default(DRAFT)
+  plan                EventPlan         @default(FREE)
   publishedAt         DateTime?         @map("published_at") @db.Timestamptz(3)
   cancelledAt         DateTime?         @map("cancelled_at") @db.Timestamptz(3)
   cancelReason        String?           @map("cancel_reason")

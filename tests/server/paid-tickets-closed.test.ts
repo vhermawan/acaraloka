@@ -89,15 +89,19 @@ describe("createRegistration while paid tickets are closed", () => {
     answers: [],
   };
 
-  function fakeDb(price: number) {
+  function fakeDb(price: number, reserved = 0) {
     const tx = {
-      event: { findUnique: vi.fn(async () => ({ status: "PUBLISHED", title: "Workshop", startAt, endAt, timezone: "Asia/Jakarta", locationType: "OFFLINE", venueName: "Aula", venueAddress: null, placeId: null, onlineUrl: null })) },
+      event: { findUnique: vi.fn(async () => ({ status: "PUBLISHED", plan: "FREE", title: "Workshop", startAt, endAt, timezone: "Asia/Jakarta", locationType: "OFFLINE", venueName: "Aula", venueAddress: null, placeId: null, onlineUrl: null })) },
       user: { findUnique: vi.fn(async () => ({ role: "PARTICIPANT" })) },
-      ticketType: { findFirst: vi.fn(async () => ({ price })) },
+      ticketType: {
+        findFirst: vi.fn(async () => ({ price })),
+        aggregate: vi.fn(async () => ({ _sum: { reservedCount: reserved } })),
+      },
       registration: {
         findFirst: vi.fn(async () => null),
         create: vi.fn(async () => ({ id: "r1", name: input.name, email: input.email })),
       },
+      $queryRaw: vi.fn(async () => []),
       $executeRaw: vi.fn(async () => 1),
     };
     const db = { $transaction: (run: (client: typeof tx) => unknown) => run(tx) };
@@ -110,6 +114,18 @@ describe("createRegistration while paid tickets are closed", () => {
     expect(tx.$executeRaw).not.toHaveBeenCalled();
     expect(tx.registration.create).not.toHaveBeenCalled();
     expect(mocks.enqueueEmails).not.toHaveBeenCalled();
+  });
+
+  it("rejects registrations beyond the plan limit", async () => {
+    const { tx, db } = fakeDb(0, 50);
+    expect(await createRegistration(input, db, now)).toEqual({ ok: false, reason: "PLAN_LIMIT" });
+    expect(tx.$executeRaw).not.toHaveBeenCalled();
+    expect(tx.registration.create).not.toHaveBeenCalled();
+  });
+
+  it("accepts the last participant within the plan limit", async () => {
+    const { db } = fakeDb(0, 49);
+    expect(await createRegistration(input, db, now)).toEqual({ ok: true, registrationId: "r1" });
   });
 
   it("still registers a free ticket", async () => {

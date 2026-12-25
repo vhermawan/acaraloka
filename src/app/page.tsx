@@ -12,6 +12,7 @@ import { Roles } from "@/components/home/roles";
 import { env } from "@/lib/env";
 import { serializeJsonLd } from "@/lib/structured-data";
 import { APP_NAME } from "@/lib/brand";
+import { EVENT_PLANS } from "@/lib/event-plan";
 
 const TITLE = `${APP_NAME} | Pendaftaran, check-in, dan sertifikat acara`;
 const DESCRIPTION =
@@ -54,7 +55,7 @@ function structuredData() {
         applicationCategory: "BusinessApplication",
         operatingSystem: "Web",
         inLanguage: "id-ID",
-        offers: { "@type": "Offer", price: "0", priceCurrency: "IDR", description: "Gratis untuk acara tanpa tiket berbayar" },
+        offers: { "@type": "Offer", price: "0", priceCurrency: "IDR", description: `Gratis sampai ${EVENT_PLANS.FREE.maxParticipants} peserta per acara` },
       },
     ],
   };

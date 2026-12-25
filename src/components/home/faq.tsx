@@ -3,12 +3,13 @@ import { ChevronDown } from "lucide-react";
 import { Container } from "@/components/layout/container";
 import { SectionHeading } from "@/components/home/section-heading";
 import { APP_NAME } from "@/lib/brand";
+import { EVENT_PLANS } from "@/lib/event-plan";
 
 const QUESTIONS = [
   {
     question: `${APP_NAME} gratis atau berbayar?`,
     answer:
-      "Gratis untuk acara tanpa tiket berbayar. Kamu bisa buat acara, sebar link pendaftaran, scan tiket, dan terbitkan sertifikat tanpa biaya.",
+      `Gratis untuk acara sampai ${EVENT_PLANS.FREE.maxParticipants} peserta, termasuk scan tiket dan sertifikat. Acara yang lebih besar pakai paket sekali bayar per acara, tanpa langganan.`,
   },
   {
     question: "Peserta harus bikin akun dulu?",

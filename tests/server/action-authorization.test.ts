@@ -62,7 +62,7 @@ vi.mock("@/server/signers", () => ({
   removeSigner: recorded(),
   unlockCertificate: recorded(),
 }));
-vi.mock("@/server/admin-events", () => ({ disableEvent: recorded(), enableEvent: recorded() }));
+vi.mock("@/server/admin-events", () => ({ disableEvent: recorded(), enableEvent: recorded(), setEventPlan: recorded() }));
 vi.mock("@/server/admin-users", () => ({ disableUser: recorded(), enableUser: recorded() }));
 vi.mock("@/server/admin-email", () => ({ runManualDrain: recorded() }));
 vi.mock("@/server/registration", () => ({ createRegistration: recorded() }));
@@ -139,6 +139,7 @@ const organizerActions: Call[] = [
 const adminOnlyActions: Call[] = [
   ["disableEventAction", () => adminActions.disableEventAction("e1", {}, form())],
   ["enableEventAction", () => adminActions.enableEventAction("e1")],
+  ["setEventPlanAction", () => adminActions.setEventPlanAction("e1", "STANDARD")],
   ["disableUserAction", () => adminUserActions.disableUserAction("u2", {}, form())],
   ["enableUserAction", () => adminUserActions.enableUserAction("u2")],
   ["drainQueueAction", () => adminEmailActions.drainQueueAction()],

@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { DisableEventDialog } from "@/components/admin/disable-event-dialog";
 import { EnableEventButton } from "@/components/admin/enable-event-button";
+import { EventPlanForm } from "@/components/admin/event-plan-form";
 import { EventStatusBadge } from "@/components/events/event-status-badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,7 +21,7 @@ import { formatEventDateTime } from "@/lib/timezone";
 import { requireAdmin } from "@/server/authz";
 import { listAdminEvents } from "@/server/admin-events";
 
-import { disableEventAction, enableEventAction } from "@/actions/admin-events";
+import { disableEventAction, enableEventAction, setEventPlanAction } from "@/actions/admin-events";
 
 export const metadata: Metadata = {
   title: "Acara",
@@ -96,6 +97,7 @@ export default async function AdminEventsPage({ searchParams }: PageProps<"/admi
                 <TableHead>Acara</TableHead>
                 <TableHead>Panitia</TableHead>
                 <TableHead>Status</TableHead>
+                <TableHead>Paket</TableHead>
                 <TableHead>Mulai</TableHead>
                 <TableHead className="text-right">Pendaftar</TableHead>
                 <TableHead className="sr-only">Aksi</TableHead>
@@ -114,6 +116,14 @@ export default async function AdminEventsPage({ searchParams }: PageProps<"/admi
                   <TableCell>{row.organizer.orgName}</TableCell>
                   <TableCell>
                     <EventStatusBadge status={row.status} />
+                  </TableCell>
+                  <TableCell>
+                    <EventPlanForm
+                      key={row.plan}
+                      title={row.title}
+                      plan={row.plan}
+                      action={setEventPlanAction.bind(null, row.id)}
+                    />
                   </TableCell>
                   <TableCell className="whitespace-nowrap">{formatEventDateTime(row.startAt, row.timezone)}</TableCell>
                   <TableCell className="text-right tabular-nums">{row.activeRegistrations}</TableCell>

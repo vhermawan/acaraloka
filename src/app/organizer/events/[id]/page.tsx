@@ -4,6 +4,7 @@ import { cancelEventAction, updateEvent } from "@/actions/organizer-events";
 import { CancelEventDialog } from "@/components/events/cancel-event-dialog";
 import { DeleteEventButton } from "@/components/events/delete-event-button";
 import { EventForm } from "@/components/events/event-form";
+import { EventPlanPanel } from "@/components/events/event-plan-panel";
 import { PosterUploader } from "@/components/events/poster-uploader";
 import { PublicLinkRow } from "@/components/events/public-link-row";
 import { PublishEventPanel } from "@/components/events/publish-event-panel";
@@ -53,6 +54,10 @@ export default async function EditEventPage({ params }: PageProps<"/organizer/ev
   const editable = event.status === "DRAFT" || event.status === "PUBLISHED";
   const ticketTypeCount = await prisma.ticketType.count({ where: { eventId: event.id } });
   const paidTicketCount = await prisma.ticketType.count({ where: { eventId: event.id, price: { gt: 0 } } });
+  const { _sum: seats } = await prisma.ticketType.aggregate({
+    where: { eventId: event.id },
+    _sum: { quota: true, reservedCount: true },
+  });
   const cancellable = event.status === "PUBLISHED" && event.startAt > new Date();
 
   return (
@@ -61,6 +66,12 @@ export default async function EditEventPage({ params }: PageProps<"/organizer/ev
         <PublishEventPanel eventId={event.id} checklist={getPublishChecklist({ ...event, ticketTypeCount, paidTicketCount })} />
       ) : null}
       {isPubliclyVisible(event.status) ? <PublicLinkRow path={`/e/${event.slug}`} /> : null}
+      <EventPlanPanel
+        event={event}
+        reserved={seats.reservedCount ?? 0}
+        quota={seats.quota ?? 0}
+        canUpgrade={editable && event.endAt > new Date()}
+      />
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_280px] lg:gap-10">
         <section aria-labelledby="details-heading" className="flex min-w-0 flex-col gap-4">

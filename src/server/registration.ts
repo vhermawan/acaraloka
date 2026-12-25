@@ -2,6 +2,7 @@ import "server-only";
 
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import { ticketConfirmedEmail } from "@/lib/email-notifications";
+import { planSeatsLeft } from "@/lib/event-plan";
 import { isTicketAvailable } from "@/lib/paid-tickets";
 import { generateTicketCode } from "@/lib/ticket-code";
 import type { RegistrationAnswer } from "@/lib/validation/registration";
@@ -20,10 +21,10 @@ export type CreateRegistrationInput = {
 
 export type CreateRegistrationResult =
   | { ok: true; registrationId: string }
-  | { ok: false; reason: "ALREADY_REGISTERED" | "SOLD_OUT" | "CLOSED" | "NON_PARTICIPANT_ACCOUNT" | "PAID_UNAVAILABLE" };
+  | { ok: false; reason: "ALREADY_REGISTERED" | "SOLD_OUT" | "CLOSED" | "NON_PARTICIPANT_ACCOUNT" | "PAID_UNAVAILABLE" | "PLAN_LIMIT" };
 
 class RegistrationRejected extends Error {
-  constructor(readonly reason: "ALREADY_REGISTERED" | "SOLD_OUT" | "CLOSED" | "NON_PARTICIPANT_ACCOUNT" | "PAID_UNAVAILABLE") {
+  constructor(readonly reason: "ALREADY_REGISTERED" | "SOLD_OUT" | "CLOSED" | "NON_PARTICIPANT_ACCOUNT" | "PAID_UNAVAILABLE" | "PLAN_LIMIT") {
     super(reason);
   }
 }
@@ -39,10 +40,13 @@ export async function createRegistration(
 ): Promise<CreateRegistrationResult> {
   try {
     const registration = await db.$transaction(async (tx) => {
+      // Kunci baris acara supaya batas paket tetap tepat saat pendaftaran datang bersamaan.
+      await tx.$queryRaw`SELECT "id" FROM "events" WHERE "id" = ${input.eventId} FOR NO KEY UPDATE`;
       const event = await tx.event.findUnique({
         where: { id: input.eventId },
         select: {
           status: true,
+          plan: true,
           endAt: true,
           title: true,
           startAt: true,
@@ -70,6 +74,12 @@ export async function createRegistration(
         select: { price: true },
       });
       if (ticket && !isTicketAvailable(ticket)) throw new RegistrationRejected("PAID_UNAVAILABLE");
+
+      const { _sum } = await tx.ticketType.aggregate({
+        where: { eventId: input.eventId },
+        _sum: { reservedCount: true },
+      });
+      if (planSeatsLeft(event.plan, _sum.reservedCount ?? 0) === 0) throw new RegistrationRejected("PLAN_LIMIT");
 
       const reserved = await tx.$executeRaw`
         UPDATE "ticket_types"
