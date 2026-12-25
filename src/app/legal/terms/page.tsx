@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { LegalDocument } from "@/components/legal/legal-document";
 import { APP_NAME } from "@/lib/brand";
+import { EVENT_PLANS } from "@/lib/event-plan";
 import { LEGAL_OPERATOR } from "@/lib/legal";
 
 export const metadata: Metadata = {
@@ -42,9 +43,31 @@ export default function TermsPage() {
         <li>Panitia bertanggung jawab atas pelaksanaan, perubahan, dan pembatalan acara.</li>
       </ul>
 
-      <h2>Pembatalan dan refund</h2>
+      <h2>Paket acara</h2>
+      <ul>
+        <li>
+          Acara sampai {EVENT_PLANS.FREE.maxParticipants} peserta gratis. Untuk
+          acara yang lebih besar, panitia membayar paket kepada {APP_NAME}.
+          Harga dan batas peserta tiap paket tercantum di halaman utama.
+        </li>
+        <li>Paket dibayar sekali dan berlaku untuk satu acara, bukan langganan.</li>
+        <li>Paket aktif setelah pembayaran kami konfirmasi.</li>
+        <li>
+          Pembayaran paket dikembalikan penuh jika panitia memintanya sebelum
+          sertifikat pertama di acara tersebut diterbitkan. Setelah itu,
+          pembayaran paket tidak bisa dikembalikan. Permintaan dikirim ke{" "}
+          {LEGAL_OPERATOR.email} atau {LEGAL_OPERATOR.phone}.
+        </li>
+        <li>
+          Setelah pembayaran dikembalikan, acara kembali ke paket gratis.
+          Peserta yang sudah terdaftar tetap terdaftar.
+        </li>
+        <li>Perubahan harga tidak berlaku untuk paket yang sudah dibayar.</li>
+      </ul>
+
+      <h2>Pembatalan acara dan refund peserta</h2>
       <p>
-        Refund sepenuhnya menjadi tanggung jawab panitia acara. {APP_NAME} tidak
+        Refund kepada peserta sepenuhnya menjadi tanggung jawab panitia acara. {APP_NAME} tidak
         memegang dana peserta, tidak memproses refund, dan tidak menjamin
         refund. Jika acara dibatalkan, {APP_NAME} hanya menghentikan pendaftaran,
         menampilkan status pembatalan, dan meneruskan informasi dari panitia.

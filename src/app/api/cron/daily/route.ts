@@ -3,7 +3,8 @@ import { OUTBOX_RETENTION_MS } from "@/lib/email-outbox";
 import { env } from "@/lib/env";
 import { prisma } from "@/server/db";
 import { purgeAiArtifacts } from "@/server/ai/purge";
-import { drainOutbox, purgeOldOutbox } from "@/server/email-outbox";
+import { drainOutboxFully } from "@/server/email-drain";
+import { purgeOldOutbox } from "@/server/email-outbox";
 import { reportCleanupFailure } from "@/server/storage-cleanup";
 
 export const maxDuration = 300;
@@ -20,7 +21,7 @@ export async function GET(request: Request) {
     where: { lastSeenAt: { lt: new Date(Date.now() - ERROR_LOG_RETENTION_MS) } },
   });
   const deletedEmails = await purgeOldOutbox(prisma, new Date(Date.now() - OUTBOX_RETENTION_MS));
-  const email = env.EMAIL_ENABLED ? await drainOutbox() : null;
+  const email = env.EMAIL_ENABLED ? await drainOutboxFully() : null;
 
   const ai = await purgeAiArtifacts(prisma).catch(async (error) => {
     await reportCleanupFailure("cron.daily.ai", error, {});

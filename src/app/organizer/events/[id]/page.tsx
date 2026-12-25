@@ -17,6 +17,9 @@ import { prisma } from "@/server/db";
 import { placesEnabled } from "@/server/places";
 import { POSTER_BUCKET, publicObjectUrl } from "@/server/storage";
 
+// Server action di halaman ini mengirim email massal setelah respons selesai.
+export const maxDuration = 300;
+
 export const metadata: Metadata = {
   title: "Kelola acara",
 };

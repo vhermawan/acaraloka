@@ -18,6 +18,9 @@ import { getOrCreateCertificateConfig } from "@/server/certificate-config";
 import { certificateIssueStats, listEventCertificates } from "@/server/certificates";
 import { prisma } from "@/server/db";
 
+// Server action di halaman ini mengirim email massal setelah respons selesai.
+export const maxDuration = 300;
+
 export const metadata: Metadata = {
   title: "Sertifikat",
 };

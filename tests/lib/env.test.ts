@@ -172,8 +172,14 @@ describe("email env", () => {
     await expect(import("@/lib/env")).rejects.toThrow(/RESEND_API_KEY/);
   });
 
-  it("menolak anggaran harian di atas batas Resend free", async () => {
-    process.env.EMAIL_DAILY_BUDGET = "500";
+  it("menerima anggaran untuk paket Resend berbayar", async () => {
+    process.env.EMAIL_DAILY_BUDGET = "2000";
+
+    expect((await import("@/lib/env")).env.EMAIL_DAILY_BUDGET).toBe(2000);
+  });
+
+  it.each(["0", "50001", "abc"])("menolak anggaran harian %j", async (value) => {
+    process.env.EMAIL_DAILY_BUDGET = value;
 
     await expect(import("@/lib/env")).rejects.toThrow(/EMAIL_DAILY_BUDGET/);
   });
