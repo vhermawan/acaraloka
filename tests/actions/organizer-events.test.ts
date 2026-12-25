@@ -22,6 +22,11 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("next/navigation", async () => (await import("../mocks/next-navigation")).nextNavigationMock);
 vi.mock("@/server/error-log", () => ({ recordError: mocks.recordError }));
+vi.mock("@/lib/paid-tickets", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/paid-tickets")>()),
+  PAID_TICKETS_ENABLED: true,
+  isTicketAvailable: () => true,
+}));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock("@/server/flash", () => ({ setFlash: vi.fn() }));
 vi.mock("@/server/authz", () => ({

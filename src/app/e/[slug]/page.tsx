@@ -8,6 +8,8 @@ import { Container } from "@/components/layout/container";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { env } from "@/lib/env";
+import { formatRupiah } from "@/lib/format";
+import { isTicketAvailable } from "@/lib/paid-tickets";
 import { descriptionExcerpt } from "@/lib/rich-text";
 import { eventStructuredData, serializeJsonLd } from "@/lib/structured-data";
 import { getSession } from "@/lib/session";
@@ -42,7 +44,8 @@ export default async function PublicEventPage({ params }: PageProps<"/e/[slug]">
   const meetingUrl = await getMeetingLinkForUser(event.id, session?.user.id ?? null);
   const cancelled = event.status === "CANCELLED";
   const ended = event.endAt <= new Date();
-  const remaining = event.ticketTypes.reduce((sum, ticket) => sum + Math.max(ticket.quota - ticket.reservedCount, 0), 0);
+  const availableTickets = event.ticketTypes.filter(isTicketAvailable);
+  const remaining = availableTickets.reduce((sum, ticket) => sum + Math.max(ticket.quota - ticket.reservedCount, 0), 0);
   const registrationOpen = !cancelled && !ended && remaining > 0;
   const posterUrl = event.posterPath ? publicObjectUrl(POSTER_BUCKET, event.posterPath) : null;
 
@@ -103,10 +106,10 @@ export default async function PublicEventPage({ params }: PageProps<"/e/[slug]">
                   <div className="flex flex-col">
                     <span className="font-medium">{ticket.name}</span>
                     <span className="text-muted-foreground tabular-nums">
-                      {left > 0 ? `Sisa ${left.toLocaleString("id-ID")}` : "Habis"}
+                      {!isTicketAvailable(ticket) ? "Belum tersedia" : left > 0 ? `Sisa ${left.toLocaleString("id-ID")}` : "Habis"}
                     </span>
                   </div>
-                  <Badge variant="secondary">Gratis</Badge>
+                  <Badge variant="secondary">{ticket.price > 0 ? formatRupiah(ticket.price) : "Gratis"}</Badge>
                 </li>
               );
             })}
@@ -117,7 +120,7 @@ export default async function PublicEventPage({ params }: PageProps<"/e/[slug]">
             </Button>
           ) : (
             <p className="text-sm text-muted-foreground">
-              {cancelled ? "Pendaftaran ditutup." : ended ? "Acara sudah selesai." : "Kuota sudah habis."}
+              {cancelled ? "Pendaftaran ditutup." : ended ? "Acara sudah selesai." : availableTickets.length === 0 ? "Pendaftaran belum tersedia." : "Kuota sudah habis."}
             </p>
           )}
         </aside>

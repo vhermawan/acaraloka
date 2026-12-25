@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useActionForm } from "@/hooks/use-action-form";
+import { PAID_TICKETS_ENABLED } from "@/lib/paid-tickets";
 import { TICKET_PRICE_MAX, ticketTypeSchema } from "@/lib/validation/ticket";
 
 type TicketTypeFormProps = {
@@ -51,6 +52,7 @@ function TicketTypeForm({
     dispatch: formAction,
     serverErrors: state.errors,
   });
+  const freeOnly = !PAID_TICKETS_ENABLED && !priceLocked && Number(defaultValues.price) === 0;
   const labelClass = cn(hideLabelsOnDesktop && "sm:sr-only");
 
   useEffect(() => {
@@ -118,6 +120,11 @@ function TicketTypeForm({
                 aria-describedby={`${idPrefix}-price-note`}
                 className="h-10 tabular-nums"
               />
+              <input type="hidden" {...register("price")} />
+            </>
+          ) : freeOnly ? (
+            <>
+              <Input id={`${idPrefix}-price`} value="Gratis" disabled className="h-10" />
               <input type="hidden" {...register("price")} />
             </>
           ) : (

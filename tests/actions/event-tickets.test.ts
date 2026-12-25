@@ -11,6 +11,11 @@ const mocks = vi.hoisted(() => ({
   revalidatePath: vi.fn(),
 }));
 
+vi.mock("@/lib/paid-tickets", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/paid-tickets")>()),
+  PAID_TICKETS_ENABLED: true,
+  isTicketAvailable: () => true,
+}));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock("next/navigation", async () => (await import("../mocks/next-navigation")).nextNavigationMock);
 vi.mock("@/server/error-log", () => ({ recordError: mocks.recordError }));

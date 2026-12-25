@@ -22,6 +22,7 @@ const REJECTION_MESSAGES = {
   ALREADY_REGISTERED: "Kamu sudah terdaftar di acara ini. Cek tiketmu di Tiket Saya.",
   SOLD_OUT: "Maaf, kuota tiket ini baru saja habis. Coba pilih jenis tiket lain jika masih ada.",
   CLOSED: "Pendaftaran acara ini sudah ditutup.",
+  PAID_UNAVAILABLE: "Pendaftaran tiket berbayar belum tersedia. Pilih tiket lain jika ada.",
   NON_PARTICIPANT_ACCOUNT: "Akun ini tidak bisa mendaftar acara. Masuk dengan akun peserta.",
 } as const;
 

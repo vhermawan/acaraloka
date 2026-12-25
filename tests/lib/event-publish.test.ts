@@ -1,4 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@/lib/paid-tickets", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/paid-tickets")>()),
+  PAID_TICKETS_ENABLED: true,
+  isTicketAvailable: () => true,
+}));
 
 import { getPublishChecklist, getPublishIssues, isPubliclyVisible } from "@/lib/event-publish";
 
