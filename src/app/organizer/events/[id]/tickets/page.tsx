@@ -5,6 +5,7 @@ import { ConfirmActionButton } from "@/components/events/confirm-action-button";
 import { ReadOnlyNotice } from "@/components/events/read-only-notice";
 import { TicketTypeForm } from "@/components/events/ticket-type-form";
 import { formatRupiah } from "@/lib/format";
+import { PAID_TICKETS_ENABLED } from "@/lib/paid-tickets";
 import { requireEventOwner } from "@/server/authz";
 import { prisma } from "@/server/db";
 
@@ -54,7 +55,7 @@ export default async function EventTicketsPage({ params }: PageProps<"/organizer
             Jenis tiket
           </h2>
           <p className="text-sm text-muted-foreground">
-            Isi harga 0 untuk tiket gratis. Kuota tidak bisa dikurangi di bawah jumlah yang sudah dipesan, dan harga terkunci setelah ada pendaftar.
+            {PAID_TICKETS_ENABLED ? "Isi harga 0 untuk tiket gratis." : "Saat ini hanya tiket gratis yang tersedia."} Kuota tidak bisa dikurangi di bawah jumlah yang sudah dipesan, dan harga terkunci setelah ada pendaftar.
           </p>
         </div>
         {editable ? null : <ReadOnlyNotice>Tiket acara yang sudah dibatalkan atau dinonaktifkan tidak bisa diubah.</ReadOnlyNotice>}

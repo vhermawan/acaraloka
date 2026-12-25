@@ -2,6 +2,7 @@ import "server-only";
 
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import { ticketConfirmedEmail } from "@/lib/email-notifications";
+import { isTicketAvailable } from "@/lib/paid-tickets";
 import { generateTicketCode } from "@/lib/ticket-code";
 import type { RegistrationAnswer } from "@/lib/validation/registration";
 import { prisma } from "@/server/db";
@@ -19,10 +20,10 @@ export type CreateRegistrationInput = {
 
 export type CreateRegistrationResult =
   | { ok: true; registrationId: string }
-  | { ok: false; reason: "ALREADY_REGISTERED" | "SOLD_OUT" | "CLOSED" | "NON_PARTICIPANT_ACCOUNT" };
+  | { ok: false; reason: "ALREADY_REGISTERED" | "SOLD_OUT" | "CLOSED" | "NON_PARTICIPANT_ACCOUNT" | "PAID_UNAVAILABLE" };
 
 class RegistrationRejected extends Error {
-  constructor(readonly reason: "ALREADY_REGISTERED" | "SOLD_OUT" | "CLOSED" | "NON_PARTICIPANT_ACCOUNT") {
+  constructor(readonly reason: "ALREADY_REGISTERED" | "SOLD_OUT" | "CLOSED" | "NON_PARTICIPANT_ACCOUNT" | "PAID_UNAVAILABLE") {
     super(reason);
   }
 }
@@ -63,6 +64,12 @@ export async function createRegistration(
         select: { id: true },
       });
       if (existing) throw new RegistrationRejected("ALREADY_REGISTERED");
+
+      const ticket = await tx.ticketType.findFirst({
+        where: { id: input.ticketTypeId, eventId: input.eventId },
+        select: { price: true },
+      });
+      if (ticket && !isTicketAvailable(ticket)) throw new RegistrationRejected("PAID_UNAVAILABLE");
 
       const reserved = await tx.$executeRaw`
         UPDATE "ticket_types"

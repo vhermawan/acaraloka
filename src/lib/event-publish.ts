@@ -1,3 +1,5 @@
+import { PAID_TICKETS_ENABLED } from "@/lib/paid-tickets";
+
 type PublishCandidate = {
   status: string;
   startAt: Date;
@@ -9,7 +11,7 @@ type PublishCandidate = {
 };
 
 export type PublishRequirement = {
-  key: "tickets" | "startInFuture" | "endAfterStart" | "payment";
+  key: "tickets" | "startInFuture" | "endAfterStart" | "payment" | "paidTickets";
   label: string;
   met: boolean;
 };
@@ -24,7 +26,13 @@ export function getPublishChecklist(event: Omit<PublishCandidate, "status">, now
     { key: "startInFuture", label: "Waktu mulai harus di masa depan.", met: event.startAt > now },
     { key: "endAfterStart", label: "Waktu selesai harus setelah waktu mulai.", met: event.endAt > event.startAt },
   ];
-  if (event.paidTicketCount > 0) {
+  if (event.paidTicketCount > 0 && !PAID_TICKETS_ENABLED) {
+    checklist.push({
+      key: "paidTickets",
+      label: "Tiket berbayar belum tersedia. Ubah harga tiket menjadi 0 atau hapus tiketnya.",
+      met: false,
+    });
+  } else if (event.paidTicketCount > 0) {
     checklist.push({
       key: "payment",
       label: "Isi instruksi pembayaran dan batas waktu bayar di detail acara, karena ada tiket berbayar.",

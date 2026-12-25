@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { ACTION_ERROR_MESSAGE, ACTION_FAILED, runAction } from "@/actions/_lib/handle-action-error";
 import { ticketTypeSchema } from "@/lib/validation/ticket";
 import { hasPaymentSetup } from "@/lib/event-publish";
+import { isTicketAvailable, PAID_TICKETS_UNAVAILABLE } from "@/lib/paid-tickets";
 import { requireEventOwner } from "@/server/authz";
 import { prisma } from "@/server/db";
 
@@ -42,6 +43,7 @@ export async function createTicketType(
     const parsed = ticketTypeSchema.safeParse(values);
     if (!parsed.success) return { errors: parsed.error.flatten().fieldErrors, values };
 
+    if (!isTicketAvailable(parsed.data)) return { errors: { price: [PAID_TICKETS_UNAVAILABLE] }, values };
     if (parsed.data.price > 0 && event.status === "PUBLISHED" && !hasPaymentSetup(event)) {
       return { errors: { price: [PAYMENT_SETUP_REQUIRED] }, values };
     }
@@ -71,6 +73,7 @@ export async function updateTicketType(
 
     const priceChanged = parsed.data.price !== ticket.price;
     if (priceChanged) {
+      if (!isTicketAvailable(parsed.data)) return { errors: { price: [PAID_TICKETS_UNAVAILABLE] }, values };
       if (ticket.reservedCount > 0 || (await prisma.registration.count({ where: { ticketTypeId: ticket.id } })) > 0) {
         return { errors: { price: [PRICE_LOCKED] }, values };
       }

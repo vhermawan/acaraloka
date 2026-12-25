@@ -5,6 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { RegistrationForm } from "@/components/events/registration-form";
 import { Container } from "@/components/layout/container";
 import { Button } from "@/components/ui/button";
+import { isTicketAvailable } from "@/lib/paid-tickets";
 import { formatEventDateTime } from "@/lib/timezone";
 import { requireUser } from "@/server/authz";
 import { prisma } from "@/server/db";
@@ -31,7 +32,7 @@ export default async function RegisterPage({ params }: PageProps<"/e/[slug]/regi
   });
 
   const fields = await getRegistrationFields(event.id);
-  const tickets = event.ticketTypes.map((ticket) => ({
+  const tickets = event.ticketTypes.filter(isTicketAvailable).map((ticket) => ({
     id: ticket.id,
     name: ticket.name,
     left: Math.max(ticket.quota - ticket.reservedCount, 0),
